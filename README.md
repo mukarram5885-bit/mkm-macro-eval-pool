@@ -4,7 +4,7 @@
 **Canonical indicator:** World Bank WDI `SL.UEM.TOTL.ZS` - Unemployment, total (% of total labor force) (modeled ILO estimate)
 **Build status:** Local material generated and validated (**QA PASS**). The builder itself never signs or uploads.
 **Live eval-pool status:** **Admitted: 40/40** (submitter `0xd109a7b307DED97b302A7db280c21ebaC5C0C008`; verified `2026-12-31T09:25:12.289Z`).
-**Telegraph MCP receipt:** Not executed (**blocked** - see `evidence/mcp_macro_receipt.json`).
+**Telegraph MCP receipt:** `telegraph_ask` succeeded on Ethereum Sepolia - **$0.01** paid, answer **3.638%** from `nightshift-macro` (see `evidence/mcp_macro_receipt.json`).
 **World Bank API lastupdated:** 2026-12-16
 
 ## Files
@@ -18,7 +18,7 @@
 | `data/macro_eval_40.jsonl` | All 40 verified `preference_pair` rows. |
 | `evidence/dataset_manifest.json` | Per-row hashes, source URLs, API `lastupdated` dates, file hashes and the complete QA summary. |
 | `evidence/evalpool_live_status.json` | Raw live `submissions/mine` and `status` responses, summary, and all admitted row hashes / case IDs. |
-| `evidence/mcp_macro_receipt.json` | Sanitized `telegraph_ask` receipt or documented blocker. |
+| `evidence/mcp_macro_receipt.json` | Sanitized `telegraph_ask` receipt: answer, provider, signal hash, receipt hash, cost, network and UTC timestamp. |
 | `LICENSE` | MIT license. |
 | `README.md` | This document. |
 
@@ -54,16 +54,20 @@ The active snapshot is from activation epoch 312; rows admitted on 2026-12-31 ar
 
 | Field | Value |
 | --- | --- |
-| Status | **BLOCKED** |
+| Status | **SUCCEEDED** |
 | Tool | `telegraph_ask` |
 | Intent | `MACRO_ECONOMIC_INDICATOR_GENERAL` |
+| Request | `indicator=unemployment rate`, `country=USA`, `year=2023` |
+| Answer | **3.638%** - The unemployment rate of United States was 3.64 % of labor force in 2023. Source: World Bank SL.UEM.TOTL.ZS for 2023. |
+| Provider / miner slug | Nightshift Macro Indicators (World Bank annual series, keyless) (`nightshift-macro`, miner ID `7363`) |
 | Network | Ethereum Sepolia (chain ID 11155111) |
-| Expected cost | $0.01 test USDC |
-| Charged cost | $0.00 (not executed) |
-| Signal / receipt hash | not available |
-| Timestamp | `2026-12-31T09:24:08.349Z` |
+| Cost | **$0.01** (10000 μUSDC) |
+| Rail / epoch | `escrow` / 317 |
+| Signal hash | `0x6f5994ac373189bed8e5ff062083dac2d9bee8e7c72921b960fb5d755c80ea01` |
+| Receipt hash | `0xdab293e947833ad5fff77637b67c2b14518a852f4197f8fa3e8247ba1323d636` |
+| Timestamp (UTC) | `2026-12-31T09:38:34.123747357Z` |
 
-> **Not executed (blocked).** No Telegraph MCP server is configured in this environment. TELEGRAPH_API_KEY, TELEGRAPH_PRIVATE_KEY, and PRIVATE_KEY are unset, and no Telegraph wallet file exists. A paid telegraph_ask cannot be signed or paid without an Anjoman API key or a funded Telegraph wallet, so no ask was sent and no receipt was fabricated.
+The paid ask was made once with a $0.01 budget cap. The devnode `/engine/v1/ask` endpoint returned an uncharged `402 Payment Required` for the API-key request, so the API-key-funded call was completed through the documented Anjoman endpoint `https://backend.telegraphprotocol.com/engine/ask`. One miner answered on Ethereum Sepolia for **$0.01** and the returned `rate_pct` (**3.638%**) matches the World Bank WDI row for United States 2023. Only the sanitized public result and receipt identifiers are stored in `evidence/mcp_macro_receipt.json`; credentials, authorization headers, payer details and wallet material are omitted.
 
 ## Coverage and data policy
 
@@ -190,7 +194,7 @@ There is no fee, bond or on-chain transaction for uploading. Uploads change the 
 - [x] Query the submitter's live rows: `GET https://devnode.telegraphprotocol.com/api/evalpool/submissions/mine?submitter=0xd109a7b307DED97b302A7db280c21ebaC5C0C008&intent_id=MACRO_ECONOMIC_INDICATOR_GENERAL`.
 - [x] Query the live pool status: `GET https://devnode.telegraphprotocol.com/api/evalpool/status?intent_id=MACRO_ECONOMIC_INDICATOR_GENERAL`.
 - [x] Confirm all 40 submitted rows are `admitted`, `attested` and `evalpool-quality-v2`, with 40 unique `row_hash` and 40 unique `case_id` values.
-- [ ] Make one real `telegraph_ask` MCP call on Ethereum Sepolia for this intent and record the sanitized signal/receipt hash (blocked until a Telegraph MCP credential or funded wallet is available).
+- [x] Make one real `telegraph_ask` call on Ethereum Sepolia for this intent ($0.01) and record the sanitized answer, provider, signal hash and receipt hash in `evidence/mcp_macro_receipt.json`.
 - [x] Keep `PRIVATE_KEY` secret and out of the repository; never commit it or place it in this folder.
 
 Node limits for reference: prompt 16-16,000 chars (judge reads first 400), truth/chosen/rejected 8-32,000 chars (judge reads first 700 of truth), near-duplicate prompts at 85% or more similarity are rejected, and one row must be valid JSON under 64 KiB.

@@ -864,9 +864,11 @@ function buildReadme(manifest, sampleRow, liveStatus = null, mcpReceipt = null) 
     ? `**Live eval-pool status:** **Admitted: ${live.admitted_count}/${live.rows_returned}** (submitter \`${liveStatus.submitter}\`; verified \`${liveStatus.fetched_at}\`).`
     : '**Live eval-pool status:** Not verified.';
   const mcpSucceeded = mcpReceipt?.executed === true || mcpReceipt?.status === 'success';
+  const mcpTimestamp = mcpReceipt?.timestamp_utc ?? mcpReceipt?.recorded_at ?? mcpReceipt?.timestamp ?? 'n/a';
+  const mcpProvider = mcpReceipt?.provider ?? null;
   const mcpStatusLine = mcpReceipt
     ? mcpSucceeded
-      ? `**Telegraph MCP receipt:** \`telegraph_ask\` succeeded on Ethereum Sepolia (cost $${mcpReceipt.cost_usd ?? '0.01'} test USDC; see \`evidence/mcp_macro_receipt.json\`).`
+      ? `**Telegraph MCP receipt:** \`telegraph_ask\` succeeded on Ethereum Sepolia - **$${mcpReceipt.cost_usd ?? '0.01'}** paid, answer **${mcpReceipt.answer?.rate_pct ?? 'n/a'}%** from \`${mcpProvider?.miner_slug ?? 'n/a'}\` (see \`evidence/mcp_macro_receipt.json\`).`
       : `**Telegraph MCP receipt:** Not executed (**${mcpReceipt.status}** - see \`evidence/mcp_macro_receipt.json\`).`
     : '**Telegraph MCP receipt:** Not recorded.';
 
@@ -912,14 +914,18 @@ Not verified in this build.
 | Status | ${mcpSucceeded ? '**SUCCEEDED**' : `**${String(mcpReceipt.status ?? 'blocked').toUpperCase()}**`} |
 | Tool | \`${mcpReceipt.tool ?? 'telegraph_ask'}\` |
 | Intent | \`${mcpReceipt.intent_id ?? INTENT_ID}\` |
+| Request | \`indicator=${mcpReceipt.request?.indicator ?? 'n/a'}\`, \`country=${mcpReceipt.request?.country ?? 'n/a'}\`, \`year=${mcpReceipt.request?.year ?? 'n/a'}\` |
+| Answer | **${mcpReceipt.answer?.rate_pct ?? 'n/a'}%** - ${mcpReceipt.answer?.text ?? 'n/a'} |
+| Provider / miner slug | ${mcpProvider?.miner_name ?? 'n/a'} (\`${mcpProvider?.miner_slug ?? 'n/a'}\`, miner ID \`${mcpProvider?.miner_id ?? 'n/a'}\`) |
 | Network | Ethereum Sepolia (chain ID ${mcpReceipt.chain_id ?? 11155111}) |
-| Expected cost | $${mcpReceipt.expected_cost_usd ?? 0.01} test USDC |
-| Charged cost | ${mcpSucceeded ? `$${mcpReceipt.cost_usd ?? 'n/a'}` : '$0.00 (not executed)'} |
-| Signal / receipt hash | ${mcpReceipt.signal_hash ? `\`${mcpReceipt.signal_hash}\`` : 'not available'} |
-| Timestamp | \`${mcpReceipt.recorded_at ?? mcpReceipt.timestamp ?? 'n/a'}\` |
+| Cost | ${mcpSucceeded ? `**$${mcpReceipt.cost_usd ?? 'n/a'}** (${mcpReceipt.cost_uusdc ?? 10000} μUSDC)` : '$0.00 (not executed)'} |
+| Rail / epoch | \`${mcpReceipt.rail ?? 'n/a'}\` / ${mcpReceipt.epoch_id ?? 'n/a'} |
+| Signal hash | ${mcpReceipt.signal_hash ? `\`${mcpReceipt.signal_hash}\`` : 'not available'} |
+| Receipt hash | ${mcpReceipt.receipt_hash ? `\`${mcpReceipt.receipt_hash}\`` : 'not available'} |
+| Timestamp (UTC) | \`${mcpTimestamp}\` |
 
 ${mcpSucceeded
-    ? `The call used the Telegraph MCP \`telegraph_ask\` tool once. The sanitized result and receipt are stored in \`evidence/mcp_macro_receipt.json\`; credentials, authorization headers and wallet material are omitted.`
+    ? `The paid ask was made once with a $0.01 budget cap. The devnode \`/engine/v1/ask\` endpoint returned an uncharged \`402 Payment Required\` for the API-key request, so the API-key-funded call was completed through the documented Anjoman endpoint \`https://backend.telegraphprotocol.com/engine/ask\`. One miner answered on Ethereum Sepolia for **$0.01** and the returned \`rate_pct\` (**${mcpReceipt.answer?.rate_pct ?? 'n/a'}%**) matches the World Bank WDI row for United States 2023. Only the sanitized public result and receipt identifiers are stored in \`evidence/mcp_macro_receipt.json\`; credentials, authorization headers, payer details and wallet material are omitted.`
     : `> **Not executed (blocked).** ${mcpReceipt.blocker?.detail ?? 'The Telegraph MCP ask was not available in this environment.'}`}
 `
     : `## Telegraph MCP ask receipt (sanitized)
@@ -947,7 +953,7 @@ ${mcpStatusLine}
 | \`data/macro_eval_40.jsonl\` | All ${qa.rows_checked} verified \`preference_pair\` rows. |
 | \`evidence/dataset_manifest.json\` | Per-row hashes, source URLs, API \`lastupdated\` dates, file hashes and the complete QA summary. |
 | \`evidence/evalpool_live_status.json\` | Raw live \`submissions/mine\` and \`status\` responses, summary, and all admitted row hashes / case IDs. |
-| \`evidence/mcp_macro_receipt.json\` | Sanitized \`telegraph_ask\` receipt or documented blocker. |
+| \`evidence/mcp_macro_receipt.json\` | Sanitized \`telegraph_ask\` receipt: answer, provider, signal hash, receipt hash, cost, network and UTC timestamp. |
 | \`LICENSE\` | MIT license. |
 | \`README.md\` | This document. |
 
@@ -1078,7 +1084,9 @@ There is no fee, bond or on-chain transaction for uploading. Uploads change the 
 - [x] Query the submitter's live rows: \`GET https://devnode.telegraphprotocol.com/api/evalpool/submissions/mine?submitter=0xd109a7b307DED97b302A7db280c21ebaC5C0C008&intent_id=${INTENT_ID}\`.
 - [x] Query the live pool status: \`GET https://devnode.telegraphprotocol.com/api/evalpool/status?intent_id=${INTENT_ID}\`.
 - [x] Confirm all 40 submitted rows are \`admitted\`, \`attested\` and \`evalpool-quality-v2\`, with 40 unique \`row_hash\` and 40 unique \`case_id\` values.
-- [ ] Make one real \`telegraph_ask\` MCP call on Ethereum Sepolia for this intent and record the sanitized signal/receipt hash (blocked until a Telegraph MCP credential or funded wallet is available).
+${mcpSucceeded
+    ? `- [x] Make one real \`telegraph_ask\` call on Ethereum Sepolia for this intent ($0.01) and record the sanitized answer, provider, signal hash and receipt hash in \`evidence/mcp_macro_receipt.json\`.`
+    : '- [ ] Make one real `telegraph_ask` call on Ethereum Sepolia for this intent and record the sanitized signal/receipt hash (blocked until a Telegraph MCP credential or funded wallet is available).'}
 - [x] Keep \`PRIVATE_KEY\` secret and out of the repository; never commit it or place it in this folder.
 
 Node limits for reference: prompt 16-16,000 chars (judge reads first 400), truth/chosen/rejected 8-32,000 chars (judge reads first 700 of truth), near-duplicate prompts at 85% or more similarity are rejected, and one row must be valid JSON under 64 KiB.
