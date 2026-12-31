@@ -1,0 +1,2 @@
+# Preserve exact file bytes so committed SHA-256 hashes stay reproducible.
+* -text

@@ -1,0 +1,15 @@
+# Dependencies
+node_modules/
+
+# Secrets and local credentials
+.env
+.env.*
+*.key
+*.pem
+wallet.json
+.telegraph/
+private-key*
+
+# OS / editor noise
+.DS_Store
+Thumbs.db

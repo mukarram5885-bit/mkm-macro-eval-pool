@@ -1,0 +1,25 @@
+{
+  "schema_version": "macro-mcp-receipt-v1",
+  "status": "blocked",
+  "executed": false,
+  "recorded_at": "2026-12-31T09:24:08.349Z",
+  "intent_id": "MACRO_ECONOMIC_INDICATOR_GENERAL",
+  "tool": "telegraph_ask",
+  "transport": "MCP (stdio or Streamable HTTP)",
+  "network": "ethereum-sepolia",
+  "chain_id": 11155111,
+  "expected_cost_usd": 0.01,
+  "expected_cost_asset": "Telegraph test USDC",
+  "expected_cost_token": "0xcc194e1a843B658526D0D5C431f670028582Ae17",
+  "cost_usd": 0,
+  "charged": false,
+  "signal_hash": null,
+  "receipt_hash": null,
+  "result": null,
+  "payment": null,
+  "blocker": {
+    "code": "telegraph_mcp_not_configured",
+    "detail": "No Telegraph MCP server is configured in this environment. TELEGRAPH_API_KEY, TELEGRAPH_PRIVATE_KEY, and PRIVATE_KEY are unset, and no Telegraph wallet file exists. A paid telegraph_ask cannot be signed or paid without an Anjoman API key or a funded Telegraph wallet, so no ask was sent and no receipt was fabricated."
+  },
+  "sanitization": "No credentials, authorization headers, private keys, wallet contents, or personal data are included."
+}
